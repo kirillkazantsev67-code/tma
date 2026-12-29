@@ -1,141 +1,267 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-  <title>Я тебя люблю</title>
-  <script src="https://telegram.org"></script>
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      background-color: #121212;
-      color: #ffffff;
-      font-family: -apple-system, BlinkMacSystemFont, sans-serif;
-      height: 100vh;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      overflow: hidden;
-      user-select: none;
-      -webkit-user-select: none;
-    }
-    .scene {
-      position: relative;
-      width: 350px;
-      height: 350px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .heart-btn {
-      background: none;
-      border: none;
-      outline: none;
-      font-size: 155px;
-      line-height: 1;
-      padding: 15px;
-      cursor: pointer;
-      z-index: 50;
-      touch-action: manipulation;
-      -webkit-tap-highlight-color: transparent;
-      animation: pulse 1.2s infinite ease-in-out;
-      filter: drop-shadow(0 0 30px rgba(255, 45, 85, 0.85));
-      transition: transform 0.12s;
-    }
-    .heart-btn:active { transform: scale(1.25); }
-    @keyframes pulse {
-      0%, 100% { transform: scale(1); }
-      50% { transform: scale(1.12); }
-    }
-    .orbit {
-      position: absolute;
-      width: 100%;
-      height: 100%;
-      pointer-events: none;
-      animation: spinClockwise 22s linear infinite;
-    }
-    @keyframes spinClockwise {
-      from { transform: rotate(0deg); }
-      to { transform: rotate(360deg); }
-    }
-    .phrase {
-      position: absolute;
-      top: 50%;
-      left: 50%;
-      font-size: 14px;
-      font-weight: 700;
-      white-space: nowrap;
-      color: #ff4d6d;
-      text-shadow: 0 0 8px rgba(255, 77, 109, 0.4);
-    }
-    .hint {
-      margin-top: 35px;
-      font-size: 24px;
-      font-weight: 700;
-      color: #ffb3c1;
-      text-align: center;
-      padding: 0 16px;
-    }
-    .mini-heart {
-      position: fixed;
-      font-size: 26px;
-      pointer-events: none;
-      z-index: 100;
-      animation: flyUp 1.1s ease-out forwards;
-    }
-    @keyframes flyUp {
-      0% { transform: translate(-50%, -50%) scale(0.6); opacity: 1; }
-      100% { transform: translate(var(--dx), -180px) scale(1.4); opacity: 0; }
-    }
-  </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Секретное сообщение</title>
+    <script src="https://telegram.org"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        body {
+            background-color: #050505;
+            color: #ffffff;
+            font-family: 'Courier New', Courier, monospace;
+            height: 100vh;
+            width: 100vw;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* Экран терминала */
+        #terminal-screen {
+            width: 90%;
+            max-width: 400px;
+            text-align: left;
+            z-index: 10;
+            transition: opacity 0.6s ease;
+        }
+        .line {
+            margin-bottom: 14px;
+            font-size: 14px;
+            line-height: 1.4;
+            opacity: 0;
+            transform: translateY(5px);
+            transition: opacity 0.3s ease, transform 0.3s ease;
+        }
+        .line.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        .sys { color: #ff3b5c; font-weight: bold; }
+        .stat { color: #ff3b5c; font-weight: bold; }
+        .ready { color: #4cd964; font-weight: bold; }
+        .prompt { color: #e0e0e0; margin-top: 20px; }
+
+        .btn-secret {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            background-color: #8a152b;
+            border: 1px solid #ff3b5c;
+            color: #ffffff;
+            padding: 14px 24px;
+            font-family: inherit;
+            font-size: 15px;
+            font-weight: bold;
+            letter-spacing: 1px;
+            border-radius: 6px;
+            margin-top: 15px;
+            width: 100%;
+            cursor: pointer;
+            box-shadow: 0 0 15px rgba(255, 59, 92, 0.3);
+            transition: transform 0.1s, background-color 0.2s;
+        }
+        .btn-secret:active {
+            transform: scale(0.97);
+            background-color: #a81b35;
+        }
+        .hint {
+            font-size: 12px;
+            color: #777777;
+            margin-top: 14px;
+        }
+
+        /* Экран с сердцем */
+        #heart-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: none;
+        }
+    </style>
 </head>
 <body>
-  <div class="scene">
-    <button type="button" class="heart-btn" id="heart" onclick="nextLove(event)">❤️</button>
-    <div class="orbit" id="orbit"></div>
-  </div>
-  <div class="hint" id="caption">Нажми на сердечко</div>
 
-  <script>
-    var phrases = [
-      "Я тебя люблю", "I love you", "Je t'aime", "Te amo",
-      "Ti amo", "Ich liebe dich", "사랑해", "愛してる",
-      "我爱你", "Seni seviyorum", "Kocham cię", "أحبك"
-    ];
+    <div id="terminal-screen">
+        <div class="line" id="l1"><span class="sys">[system]</span> Initializing heart.PROTOCOL_v2.0...</div>
+        <div class="line" id="l2"><span class="stat">[status]</span> <span class="ready">READY</span></div>
+        <div class="line prompt" id="l3">&gt; Секретное сообщение для тебя, открой его</div>
+        <div class="line" id="l4">
+            <button class="btn-secret" id="open-btn">🔒 СЕКРЕТНОЕ СООБЩЕНИЕ</button>
+        </div>
+        <div class="line hint" id="l5">(или просто нажми в любом месте)</div>
+    </div>
 
-    var orbit = document.getElementById('orbit');
-    for (var i = 0; i < phrases.length; i++) {
-      var el = document.createElement('div');
-      el.className = 'phrase';
-      el.innerText = phrases[i];
-      var angle = (360 / phrases.length) * i - 90;
-      el.style.transform = 'translate(-50%, -50%) rotate(' + angle + 'deg) translate(148px) rotate(90deg)';
-      orbit.appendChild(el);
-    }
+    <canvas id="heart-canvas"></canvas>
 
-    var current = 0;
-    function nextLove(e) {
-      current = (current + 1) % phrases.length;
-      document.getElementById('caption').innerText = phrases[current] + " ❤️";
-      try { window.Telegram.WebApp.HapticFeedback.impactOccurred('heavy'); } catch (err) {}
+    <script>
+        // Инициализация Telegram WebApp
+        const tg = window.Telegram?.WebApp;
+        if (tg) {
+            tg.ready();
+            tg.expand();
+            tg.setHeaderColor('#050505');
+            tg.setBackgroundColor('#050505');
+        }
 
-      for (var j = 0; j < 5; j++) {
-        var mini = document.createElement('div');
-        mini.className = 'mini-heart';
-        mini.innerText = ['❤️', '💖', '💕', '💗'][j % 4];
-        mini.style.left = (window.innerWidth / 2) + 'px';
-        mini.style.top = (window.innerHeight / 2 - 20) + 'px';
-        mini.style.setProperty('--dx', ((Math.random() - 0.5) * 220) + 'px');
-        document.body.appendChild(mini);
-        setTimeout(function(node) { node.remove(); }, 1100, mini);
-      }
-    }
+        // Пошаговое появление строк терминала
+        const lines = ['l1', 'l2', 'l3', 'l4', 'l5'];
+        lines.forEach((id, index) => {
+            setTimeout(() => {
+                document.getElementById(id).classList.add('visible');
+            }, 350 * (index + 1));
+        });
 
-    try {
-      window.Telegram.WebApp.ready();
-      window.Telegram.WebApp.expand();
-    } catch (e) {}
-  </script>
+        let started = false;
+        function startHeartAnimation() {
+          if (started) return;
+            started = true;
+
+            if (tg?.HapticFeedback) {
+                tg.HapticFeedback.impactOccurred('medium');
+            }
+
+            const term = document.getElementById('terminal-screen');
+            term.style.opacity = '0';
+
+            setTimeout(() => {
+                term.style.display = 'none';
+                initCanvas();
+            }, 600);
+        }
+
+        // Запуск по клику на кнопку или в любое место экрана после появления текста
+        document.getElementById('open-btn').addEventListener('click', startHeartAnimation);
+        document.body.addEventListener('click', () => {
+            if (document.getElementById('l4').classList.contains('visible')) {
+                startHeartAnimation();
+            }
+        });
+
+        // Фразы для заполнения сердца
+        const phrases = [
+            "Я тебя люблю", "I love you", "Te amo", "Je t'aime", "Ich liebe dich",
+            "Ti amo", "사랑해", "愛してる", "Seni seviyorum", "Σ' αγαπώ",
+            "Eu te amo", "Kocham cię", "Ik hou van jou", "Jag älskar dig",
+            "Aku cinta kamu", "Anh yêu em", "ฉันรักเธอ", "मैं तुमसे प्यार करता हूँ",
+            "Я тебе кохаю", "Te iubesc", "Miluji tě", "Szeretlek"
+        ];
+
+        function initCanvas() {
+            const canvas = document.getElementById('heart-canvas');
+            canvas.style.display = 'block';
+            const ctx = canvas.getContext('2d');
+
+            const dpr = window.devicePixelRatio || 1;
+            const width = window.innerWidth;
+            const height = window.innerHeight;
+            canvas.width = width * dpr;
+            canvas.height = height * dpr;
+            ctx.scale(dpr, dpr);
+
+            // Параметрическое уравнение сердца
+            function isInsideHeart(nx, ny) {
+                // nx, ny нормализованы примерно в диапазоне [-1.3, 1.3]
+                const a = nx * nx + ny * ny - 1;
+                return (a * a * a - nx * nx * ny * ny * ny) <= 0;
+            }
+
+            const particles = [];
+            const scale = Math.min(width, height) * 0.36;
+            const centerX = width / 2;
+            const centerY = height / 2 - 15;
+
+            const stepY = 14; // расстояние между строками
+            const stepX = 56; // примерная ширина фразы
+
+            // Генерируем сетку точек внутри сердца
+            for (let y = -scale * 1.25; y <= scale * 1.25; y += stepY) {
+                // Смещение строк для естественного вида
+                const rowOffset = (Math.abs(Math.round(y / stepY)) % 2) * (stepX * 0.45);
+                for (let x = -scale * 1.25; x <= scale * 1.25; x += stepX) {
+                    const px = x + rowOffset;
+                    const nx = px / scale;
+                    const ny = -y / scale; // инвертируем Y для стандартной ориентации сердца
+
+                    if (isInsideHeart(nx, ny)) {
+                        const text = phrases[Math.floor(Math.random() * phrases.length)];
+                        // Вычисляем угол для плавного появления по контуру (начиная сверху справа)
+                        let angle = Math.atan2(y, px) + Math.PI / 2;
+                        if (angle < 0) angle += Math.PI * 2;
+
+                        particles.push({
+                            x: centerX + px,
+                            y: centerY + y,
+                            text: text,
+                            angle: angle,
+                            alpha: 0,
+                            targetAlpha: 0.75 + Math.random() * 0.25,
+                            fontSize: 8.5 + Math.random() * 1.5,
+                            pulseOffset: Math.random() * Math.PI * 2
+                        });
+                    }
+                }
+            }
+
+            // Сортируем частицы по часовой стрелке, чтобы сердце "рисовалось" как на видео
+            particles.sort((a, b) => a.angle - b.angle);
+
+            let revealedCount = 0;
+          const revealSpeed = Math.max(1, Math.ceil(particles.length / 180)); // ~3 секунды на полную отрисовку
+            let frame = 0;
+
+            function animate() {
+                ctx.fillStyle = '#050505';
+                ctx.fillRect(0, 0, width, height);
+
+                if (revealedCount < particles.length) {
+                    revealedCount += revealSpeed;
+                }
+
+                frame += 0.04;
+                // Легкая пульсация всего сердца после завершения отрисовки
+                const beat = revealedCount >= particles.length ? 1 + Math.sin(frame) * 0.025 : 1;
+
+                ctx.save();
+                ctx.translate(centerX, centerY);
+                ctx.scale(beat, beat);
+                ctx.translate(-centerX, -centerY);
+
+                for (let i = 0; i < Math.min(revealedCount, particles.length); i++) {
+                    const p = particles[i];
+                    if (p.alpha < p.targetAlpha) {
+                        p.alpha += 0.04;
+                    }
+
+                    // Легкое мерцание отдельных слов
+                    const twinkle = Math.sin(frame * 1.5 + p.pulseOffset) * 0.12;
+                    const currentAlpha = Math.max(0.2, Math.min(1, p.alpha + twinkle));
+
+                    ctx.font = `500 ${p.fontSize}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
+                    ctx.fillStyle = `rgba(255, 59, 92, ${currentAlpha})`;
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(p.text, p.x, p.y);
+                }
+
+                ctx.restore();
+                requestAnimationFrame(animate);
+            }
+
+            animate();
+        }
+    </script>
 </body>
 </html>
