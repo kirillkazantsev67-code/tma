@@ -6,16 +6,11 @@
   <title>Я тебя люблю</title>
   <script src="https://telegram.org"></script>
   <style>
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
-
+    * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      background-color: var(--tg-theme-bg-color, #121212);
-      color: var(--tg-theme-text-color, #ffffff);
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: #121212;
+      color: #ffffff;
+      font-family: -apple-system, BlinkMacSystemFont, sans-serif;
       height: 100vh;
       display: flex;
       flex-direction: column;
@@ -23,8 +18,8 @@
       justify-content: center;
       overflow: hidden;
       user-select: none;
+      -webkit-user-select: none;
     }
-
     .scene {
       position: relative;
       width: 320px;
@@ -33,39 +28,35 @@
       align-items: center;
       justify-content: center;
     }
-
-    /* Сердечко в центре */
-    .heart {
-      font-size: 84px;
+    .heart-btn {
+      background: none;
+      border: none;
+      outline: none;
+      font-size: 90px;
+      padding: 20px;
       cursor: pointer;
-      z-index: 10;
+      z-index: 50;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
       animation: pulse 1.3s infinite ease-in-out;
-      filter: drop-shadow(0 0 20px rgba(255, 45, 85, 0.6));
-      transition: transform 0.2s;
+      filter: drop-shadow(0 0 20px rgba(255, 45, 85, 0.7));
     }
-
-    .heart:active {
-      transform: scale(1.3);
-    }
-
+    .heart-btn:active { transform: scale(1.35); }
     @keyframes pulse {
       0%, 100% { transform: scale(1); }
       50% { transform: scale(1.15); }
     }
-
-    /* Вращающееся кольцо с языками */
     .orbit {
       position: absolute;
       width: 100%;
       height: 100%;
+      pointer-events: none;
       animation: spinClockwise 24s linear infinite;
     }
-
     @keyframes spinClockwise {
       from { transform: rotate(0deg); }
       to { transform: rotate(360deg); }
     }
-
     .phrase {
       position: absolute;
       top: 50%;
@@ -74,71 +65,50 @@
       font-weight: 600;
       white-space: nowrap;
       color: #ff4d6d;
-      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
     }
-
     .hint {
       margin-top: 30px;
-      font-size: 14px;
-      opacity: 0.7;
+      font-size: 20px;
+      font-weight: 600;
+      color: #ffb3c1;
     }
   </style>
 </head>
 <body>
-
   <div class="scene">
-    <div class="heart" id="heart">❤️</div>
+    <button type="button" class="heart-btn" id="heart" onclick="nextLove()">❤️</button>
     <div class="orbit" id="orbit"></div>
   </div>
   <div class="hint" id="caption">Нажми на сердечко</div>
 
   <script>
-    const tg = window.Telegram.WebApp;
-    tg.ready();
-    tg.expand();
-
-    const phrases = [
-      "Я тебя люблю",      // Русский
-      "I love you",        // Английский
-      "Je t'aime",         // Французский
-      "Te amo",            // Испанский
-      "Ti amo",            // Итальянский
-      "Ich liebe dich",    // Немецкий
-      "사랑해",             // Корейский
-      "愛してる",           // Японский
-      "我爱你",             // Китайский
-      "Seni seviyorum",    // Турецкий
-      "Kocham cię",        // Польский
-      "أحبك"               // Арабский
+    var phrases = [
+      "Я тебя люблю", "I love you", "Je t'aime", "Te amo",
+      "Ti amo", "Ich liebe dich", "사랑해", "愛してる",
+      "我爱你", "Seni seviyorum", "Kocham cię", "أحبك"
     ];
 
-    const orbit = document.getElementById('orbit');
-    const radius = 132; // Радиус круга в пикселях
-
-    phrases.forEach((text, index) => {
-      const el = document.createElement('div');
+    var orbit = document.getElementById('orbit');
+    for (var i = 0; i < phrases.length; i++) {
+      var el = document.createElement('div');
       el.className = 'phrase';
-      el.innerText = text;
-
-      // Располагаем фразы равномерно по кругу по часовой стрелке
-      const angle = (360 / phrases.length) * index - 90;
-      el.style.transform = `translate(-50%, -50%) rotate(${angle}deg) translate(${radius}px) rotate(90deg)`;
-      
+      el.innerText = phrases[i];
+      var angle = (360 / phrases.length) * i - 90;
+      el.style.transform = 'translate(-50%, -50%) rotate(' + angle + 'deg) translate(130px) rotate(90deg)';
       orbit.appendChild(el);
-    });
+    }
 
-    // Реакция на нажатие по сердечку + лёгкая вибрация в Telegram
-    const heart = document.getElementById('heart');
-    const caption = document.getElementById('caption');
-    let current = 0;
-
-    heart.addEventListener('click', () => {
-      if (tg.HapticFeedback) {
-        tg.HapticFeedback.impactOccurred('medium');
-      }
+    var current = 0;
+    function nextLove() {
       current = (current + 1) % phrases.length;
-      caption.innerText = phrases[current] + " ❤️";
-    });
+      document.getElementById('caption').innerText = phrases[current] + " ❤️";
+      try { window.Telegram.WebApp.HapticFeedback.impactOccurred('medium'); } catch (e) {}
+    }
+
+    try {
+      window.Telegram.WebApp.ready();
+      window.Telegram.WebApp.expand();
+    } catch (e) {}
   </script>
 </body>
 </html>
